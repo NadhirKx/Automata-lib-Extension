@@ -1,5 +1,5 @@
 from collections import deque
-from typing import FrozenSet, Hashable, Tuple
+from typing import FrozenSet, Hashable, Optional, Tuple
 
 
 class AnalyseMixin:
@@ -8,6 +8,129 @@ class AnalyseMixin:
     def _edges(self):
         """Renvoie les transitions sous la forme (p, a, q)."""
         raise NotImplementedError
+
+    def bfs(self, start_state: Optional[Hashable] = None) -> Tuple[Hashable, ...]:
+        """
+        Parcourt l'automate en largeur depuis un etat.
+
+        Parameters
+        ----------
+        start_state
+            Etat de depart. Par defaut, l'etat initial.
+
+        Returns
+        -------
+        tuple
+            Etats visites dans l'ordre du parcours.
+
+        Complexity
+        ----------
+        O(|Q| + |E|)
+        """
+        start = self.initial_state if start_state is None else start_state
+        if start not in self.states:
+            raise ValueError(f"Unknown state: {start!r}")
+
+        successors = {}
+        for source, _, target in self._edges():
+            successors.setdefault(source, []).append(target)
+
+        visited = {start}
+        order = []
+        queue = deque([start])
+        while queue:
+            state = queue.popleft()
+            order.append(state)
+            for target in successors.get(state, ()):
+                if target not in visited:
+                    visited.add(target)
+                    queue.append(target)
+        return tuple(order)
+
+    def dfs_iterative(
+        self, start_state: Optional[Hashable] = None
+    ) -> Tuple[Hashable, ...]:
+        """
+        Parcourt l'automate en profondeur avec une pile explicite.
+
+        Parameters
+        ----------
+        start_state
+            Etat de depart. Par defaut, l'etat initial.
+
+        Returns
+        -------
+        tuple
+            Etats visites dans l'ordre du parcours.
+
+        Complexity
+        ----------
+        O(|Q| + |E|)
+        """
+        start = self.initial_state if start_state is None else start_state
+        if start not in self.states:
+            raise ValueError(f"Unknown state: {start!r}")
+
+        successors = {}
+        for source, _, target in self._edges():
+            successors.setdefault(source, []).append(target)
+
+        visited = set()
+        order = []
+        stack = [start]
+        while stack:
+            state = stack.pop()
+            if state in visited:
+                continue
+            visited.add(state)
+            order.append(state)
+            stack.extend(
+                target
+                for target in reversed(successors.get(state, ()))
+                if target not in visited
+            )
+        return tuple(order)
+
+    def dfs_recursive(
+        self, start_state: Optional[Hashable] = None
+    ) -> Tuple[Hashable, ...]:
+        """
+        Parcourt l'automate en profondeur de maniere recursive.
+
+        Parameters
+        ----------
+        start_state
+            Etat de depart. Par defaut, l'etat initial.
+
+        Returns
+        -------
+        tuple
+            Etats visites dans l'ordre du parcours.
+
+        Complexity
+        ----------
+        O(|Q| + |E|)
+        """
+        start = self.initial_state if start_state is None else start_state
+        if start not in self.states:
+            raise ValueError(f"Unknown state: {start!r}")
+
+        successors = {}
+        for source, _, target in self._edges():
+            successors.setdefault(source, []).append(target)
+
+        visited = set()
+        order = []
+
+        def visit(state):
+            visited.add(state)
+            order.append(state)
+            for target in successors.get(state, ()):
+                if target not in visited:
+                    visit(target)
+
+        visit(start)
+        return tuple(order)
 
     def accessible_states(self):
         """
@@ -35,6 +158,99 @@ class AnalyseMixin:
                     file.append(q)
         return frozenset(visited)
 
+    def is_accessible(self, state: Hashable) -> bool:
+        """
+        Indique si un etat est accessible depuis l'etat initial.
+
+        Returns
+        -------
+        bool
+            True si l'etat est accessible.
+
+        Complexity
+        ----------
+        O(|Q| + |E|)
+        """
+        return state in self.accessible_states()
+
+    def reachable_states(self, state: Hashable) -> FrozenSet[Hashable]:
+        """
+        Calcule les etats atteignables depuis un etat donne.
+
+        Parameters
+        ----------
+        state
+            Etat de depart.
+
+        Returns
+        -------
+        frozenset
+            Etats atteignables, etat de depart inclus.
+
+        Complexity
+        ----------
+        O(|Q| + |E|)
+        """
+        return frozenset(self.bfs(state))
+
+    def predecessors(self, state: Hashable) -> FrozenSet[Hashable]:
+        """
+        Calcule tous les etats pouvant atteindre l'etat donne.
+
+        Parameters
+        ----------
+        state : Hashable
+            Etat cible.
+
+        Returns
+        -------
+        frozenset
+            Predecesseurs transitifs, y compris ``state`` s'il appartient a un
+            cycle.
+
+        Complexity
+        ----------
+        O(|Q| + |E|)
+        """
+        if state not in self.states:
+            raise ValueError(f"Unknown state: {state!r}")
+        predecessors = {}
+        for source, _, target in self._edges():
+            predecessors.setdefault(target, []).append(source)
+
+        visited = {state}
+        queue = deque([state])
+        while queue:
+            target = queue.popleft()
+            for source in predecessors.get(target, ()):
+                if source not in visited:
+                    visited.add(source)
+                    queue.append(source)
+        has_cycle = any(
+            source == state and target in visited
+            for source, _, target in self._edges()
+        )
+        return frozenset(visited if has_cycle else visited - {state})
+
+    def direct_predecessors(self, state: Hashable) -> FrozenSet[Hashable]:
+        """
+        Calcule les etats ayant une transition directe vers ``state``.
+
+        Returns
+        -------
+        frozenset
+            Predecesseurs a une transition.
+
+        Complexity
+        ----------
+        O(|E|)
+        """
+        if state not in self.states:
+            raise ValueError(f"Unknown state: {state!r}")
+        return frozenset(
+            source for source, _, target in self._edges() if target == state
+        )
+
     def coaccessible_states(self) -> FrozenSet[Hashable]:
         """
         Calcule les etats depuis lesquels un etat final est atteignable.
@@ -61,6 +277,21 @@ class AnalyseMixin:
                     visited.add(p)
                     file.append(p)
         return frozenset(visited)
+
+    def is_coaccessible(self, state: Hashable) -> bool:
+        """
+        Indique si un etat peut atteindre un etat final.
+
+        Returns
+        -------
+        bool
+            True si l'etat est coaccessible.
+
+        Complexity
+        ----------
+        O(|Q| + |E|)
+        """
+        return state in self.coaccessible_states()
 
     def useful_states(self) -> FrozenSet[Hashable]:
         """
@@ -111,7 +342,6 @@ class AnalyseMixin:
         useful = self.useful_states()
         if not useful:
             return True
-
         components = self._strongly_connected_components(useful)
         component_of = {
             state: component
@@ -128,6 +358,69 @@ class AnalyseMixin:
             ):
                 return False
         return True
+
+    def strongly_connected_components(self):
+        """
+        Calcule les composantes fortement connexes du graphe de transitions.
+
+        Returns
+        -------
+        tuple
+            Composantes sous forme de frozenset d'etats.
+
+        Complexity
+        ----------
+        O(|Q| + |E|)
+        """
+        return self._strongly_connected_components(self.states)
+
+    def has_cycle(self) -> bool:
+        """
+        Indique si le graphe de transitions contient un cycle.
+
+        Returns
+        -------
+        bool
+            True si un cycle est present.
+
+        Complexity
+        ----------
+        O(|Q| + |E|)
+        """
+        return self._has_cycle_in(self.states)
+
+    def has_cycle_from(self, state: Hashable) -> bool:
+        """
+        Indique si un cycle est atteignable depuis un etat donne.
+
+        Parameters
+        ----------
+        state
+            Etat de depart.
+
+        Returns
+        -------
+        bool
+            True si le sous-graphe atteignable contient un cycle.
+
+        Complexity
+        ----------
+        O(|Q| + |E|)
+        """
+        reachable = self.reachable_states(state)
+        return self._has_cycle_in(reachable)
+
+    def _has_cycle_in(self, states):
+        components = self._strongly_connected_components(states)
+        self_loops = {
+            source
+            for source, _, target in self._edges()
+            if source == target and source in states
+        }
+        return any(
+            len(component) > 1 or bool(component & self_loops)
+            for component in components
+        )
 
     def is_trim(self) -> bool:
         """
@@ -172,6 +465,33 @@ class AnalyseMixin:
                 drop_transitions=True,
             )
         return self._induced_subautomaton(useful)
+
+    def induced_subautomaton(self, states: FrozenSet[Hashable]):
+        """
+        Retourne le sous-automate induit par les etats fournis.
+
+        L'etat initial doit etre conserve pour obtenir un automate valide.
+
+        Parameters
+        ----------
+        states
+            Etats a conserver.
+
+        Returns
+        -------
+        ExtendedFA
+            Nouvel automate induit.
+
+        Complexity
+        ----------
+        O(|Q| + |E|)
+        """
+        selected = frozenset(states)
+        if not selected <= self.states:
+            raise ValueError("The selected states must belong to the automaton")
+        if self.initial_state not in selected:
+            raise ValueError("The induced automaton must contain the initial state")
+        return self._induced_subautomaton(selected)
 
     def _strongly_connected_components(
         self, states: FrozenSet[Hashable]
