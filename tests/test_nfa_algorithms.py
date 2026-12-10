@@ -78,3 +78,39 @@ def test_empty_alphabet_nfa_is_universal_when_initial_is_final():
     )
 
     assert nfa.is_universal()
+
+
+def test_nfa_language_operations_and_epsilon_closure():
+    alphabet = {'a', 'b'}
+    only_a = ExtendedNFA.from_regex('a', input_symbols=alphabet)
+    only_b = ExtendedNFA.from_regex('b', input_symbols=alphabet)
+
+    union = only_a.union(only_b)
+    intersection = only_a.intersection(only_b)
+    difference = only_a.difference(only_b)
+
+    assert union.accepts_input('a')
+    assert union.accepts_input('b')
+    assert intersection.is_empty()
+    assert difference.accepts_input('a')
+    assert not difference.accepts_input('b')
+
+    epsilon_nfa = ExtendedNFA(
+        states={'start', 'middle', 'final'},
+        input_symbols={'a'},
+        transitions={
+            'start': {'': {'middle'}},
+            'middle': {'a': {'final'}},
+            'final': {},
+        },
+        initial_state='start',
+        final_states={'final'},
+    )
+    assert epsilon_nfa.epsilon_closure({'start'}) == {'start', 'middle'}
+    assert epsilon_nfa.epsilon_closure('start') == {'start', 'middle'}
+    assert epsilon_nfa.trace_input('a') == (
+        frozenset({'start', 'middle'}),
+        frozenset({'final'}),
+    )
+    assert epsilon_nfa.remove_epsilon().accepts_input('a')
+    assert epsilon_nfa.reverse().accepts_input('a')

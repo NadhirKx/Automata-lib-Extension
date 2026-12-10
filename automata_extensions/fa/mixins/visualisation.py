@@ -32,6 +32,7 @@ class VisualisationMixin:
         return self.graph().string()
 
     def _render(self, output_format, path=None):
+        """Render the graph to bytes or write it to ``path``."""
         graph = self.graph()
         if path is None:
             return graph.draw(format=output_format)
@@ -111,6 +112,7 @@ class VisualisationMixin:
         return "\n".join(lines)
 
     def _tikz_edges(self):
+        """Yield each transition as source, target, and display label."""
         if hasattr(self, "final_state"):
             for source, transitions in self.transitions.items():
                 for target, label in transitions.items():
@@ -127,6 +129,7 @@ class VisualisationMixin:
 
     @staticmethod
     def _escape_tikz(value):
+        """Escape a state name or transition label for TikZ."""
         if value == r"\epsilon":
             return r"$\epsilon$"
         return (

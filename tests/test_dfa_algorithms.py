@@ -1,4 +1,5 @@
-from automata_extensions.fa import ExtendedDFA
+from automata_extensions.fa import ExtendedDFA, ExtendedNFA
+from automata_extensions.regex import RegexExpression
 
 
 def test_accessible_states():
@@ -114,10 +115,14 @@ def test_dfa_traversals_cycles_trace_and_scc():
     assert dfa.is_coaccessible('q0')
     assert not dfa.is_coaccessible('unknown')
     assert dfa.predecessors('q3') == {'q0', 'q1', 'q2', 'q3'}
+    assert dfa.predecessors('q1') == {'q0', 'q1', 'q2'}
     assert dfa.direct_predecessors('q3') == {'q2', 'q3'}
     assert dfa.has_cycle()
     assert dfa.has_cycle_from('q1')
     assert dfa.has_cycle_from('q0')
+    induced = dfa.induced_subautomaton(frozenset({'q0', 'q1', 'q2'}))
+    assert induced.states == {'q0', 'q1', 'q2'}
+    assert induced.transitions['q2'] == {'a': 'q1'}
     assert any(
         {'q1', 'q2'} == component
         for component in dfa.strongly_connected_components()
@@ -159,6 +164,13 @@ def test_dfa_relations_minimization_and_prefix_closure():
     prefix_part = first.largest_prefix_closed_subautomaton()
     assert not prefix_part.accepts_input('')
     assert not prefix_part.accepts_input('a')
+    prefix_closed = ExtendedDFA.from_nfa(
+        ExtendedNFA.from_regex('a*', input_symbols={'a', 'b'}),
+    )
+    assert prefix_closed.is_prefix_closed()
+    assert prefix_closed.largest_prefix_closed_subautomaton().is_equivalent(
+        prefix_closed
+    )
     assert first.is_universal() is False
     assert first.product(renamed).is_equivalent(first)
 
@@ -219,5 +231,50 @@ def test_visual_exports_and_regex_conversion():
 
     assert 'digraph' in dfa.dot()
     assert dfa.svg().startswith(b'<?xml')
+    assert dfa.pdf().startswith(b'%PDF')
+    assert dfa.png().startswith(b'\x89PNG')
     assert r'\begin{tikzpicture}' in dfa.tikz()
-    assert dfa.to_regex()
+    regex_nfa = ExtendedNFA.from_regex(
+        dfa.to_regex(),
+        input_symbols={'a'},
+    )
+    for word in ('', 'a', 'aa', 'aaa'):
+        assert regex_nfa.accepts_input(word) == dfa.accepts_input(word)
+
+
+def test_empty_language_regex_conversions():
+    empty = ExtendedDFA(
+        states={'q'},
+        input_symbols={'a'},
+        transitions={'q': {'a': 'q'}},
+        initial_state='q',
+        final_states=set(),
+    )
+
+    assert empty.to_regex() == '∅'
+    assert empty.to_regex_arden() == '∅'
+    assert RegexExpression(empty.to_regex()).to_nfa().is_empty()
+    assert RegexExpression(empty.to_regex_arden()).to_nfa().is_empty()
+
+
+def test_minimization_merges_equivalent_states():
+    redundant = ExtendedDFA(
+        states={'start', 'accept', 'dead1', 'dead2'},
+        input_symbols={'a', 'b'},
+        transitions={
+            'start': {'a': 'accept', 'b': 'dead1'},
+            'accept': {'a': 'dead1', 'b': 'dead2'},
+            'dead1': {'a': 'dead1', 'b': 'dead1'},
+            'dead2': {'a': 'dead2', 'b': 'dead2'},
+        },
+        initial_state='start',
+        final_states={'accept'},
+    )
+    classes = redundant.equivalence_classes()
+    minimized = redundant.minimize()
+
+    assert frozenset({'dead1', 'dead2'}) in classes
+    assert not redundant.is_minimal()
+    assert len(minimized.states) == 3
+    assert minimized.is_minimal()
+    assert minimized.is_equivalent(redundant)

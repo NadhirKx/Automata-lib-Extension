@@ -83,4 +83,23 @@ class ConversionMixin:
         """
         from automata.fa.gnfa import GNFA
 
-        return GNFA.to_regex(self.to_gnfa())
+        expression = GNFA.to_regex(self.to_gnfa())
+        return "∅" if expression is None else expression
+
+    def to_regex_arden(self) -> str:
+        """
+        Convertit un automate fini en expression par systeme d'equations.
+
+        Returns
+        -------
+        str
+            Expression reguliere equivalente obtenue avec Arden.
+        """
+        from ..dfa import ExtendedDFA
+        from ..nfa import ExtendedNFA
+
+        if isinstance(self, ExtendedDFA):
+            return self.to_regex_arden()
+        if isinstance(self, ExtendedNFA):
+            return self.determinize().to_regex_arden()
+        raise TypeError("Arden conversion is supported for DFA and NFA")

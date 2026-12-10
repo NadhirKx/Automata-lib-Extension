@@ -135,6 +135,102 @@ class ExtendedNFA(ExtendedFA, NFA):
         """Alias explicite de ``determinize``."""
         return self.determinize()
 
+    def concatenate(self, other):
+        """Retourne la concatenation de deux langages reconnus par des NFA."""
+        return super().concatenate(other)
+
+    def concat(self, other):
+        """Alias de ``concatenate``."""
+        return self.concatenate(other)
+
+    def union(self, other):
+        """Retourne l'union des langages reconnus par deux NFA."""
+        return super().union(other)
+
+    def intersection(self, other):
+        """Retourne l'intersection des langages reconnus par deux NFA."""
+        return super().intersection(other)
+
+    def difference(self, other):
+        """Retourne la difference de deux langages NFA sur un alphabet commun."""
+        left = self.determinize()
+        right = other.determinize()
+        return left.difference(right).to_nfa()
+
+    def kleene_star(self):
+        """Retourne l'automate reconnaissant zero ou plusieurs repetitions."""
+        return super().kleene_star()
+
+    def star(self):
+        """Alias de ``kleene_star``."""
+        return self.kleene_star()
+
+    def left_quotient(self, prefix):
+        """
+        Calcule le quotient gauche par un mot ou par un langage NFA.
+
+        Pour une chaine, renvoie {v | prefix.v appartient a L}. Si ``prefix``
+        est un NFA, utilise le quotient de langages fourni par automata-lib.
+        """
+        if not isinstance(prefix, str):
+            return super().left_quotient(prefix)
+        active = self.epsilon_closure({self.initial_state})
+        for symbol in prefix:
+            if symbol not in self.input_symbols:
+                raise ValueError(f"Unknown input symbol: {symbol!r}")
+            active = self.epsilon_closure({
+                target
+                for state in active
+                for target in self.transitions[state].get(symbol, frozenset())
+            })
+
+        initial = object()
+        transitions = {
+            state: {
+                symbol: set(destinations)
+                for symbol, destinations in state_transitions.items()
+            }
+            for state, state_transitions in self.transitions.items()
+        }
+        transitions[initial] = {"": set(active)}
+        return self.__class__(
+            states=set(self.states) | {initial},
+            input_symbols=self.input_symbols,
+            transitions=transitions,
+            initial_state=initial,
+            final_states=self.final_states,
+        )
+
+    def right_quotient(self, suffix):
+        """
+        Calcule le quotient droit par un mot ou par un langage NFA.
+
+        Pour une chaine, renvoie {u | u.suffix appartient a L}. Si ``suffix``
+        est un NFA, utilise le quotient de langages fourni par automata-lib.
+        """
+        if not isinstance(suffix, str):
+            return super().right_quotient(suffix)
+        final_states = set()
+        for start in self.states:
+            active = self.epsilon_closure({start})
+            for symbol in suffix:
+                if symbol not in self.input_symbols:
+                    raise ValueError(f"Unknown input symbol: {symbol!r}")
+                active = self.epsilon_closure({
+                    target
+                    for state in active
+                    for target in self.transitions[state].get(symbol, frozenset())
+                })
+            if active & self.final_states:
+                final_states.add(start)
+        return self.__class__(
+            states=self.states,
+            input_symbols=self.input_symbols,
+            transitions=self.transitions,
+            initial_state=self.initial_state,
+            final_states=final_states,
+        )
+
     def remove_epsilon(self):
         """
         Retourne un NFA equivalent sans transitions epsilon.

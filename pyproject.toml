@@ -5,7 +5,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "automata-extensions"
 version = "0.1.0"
+readme = "README.md"
 dependencies = ["automata-lib[visual]==9.2.0"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
 
 [tool.setuptools.packages.find]
 include = ["automata_extensions*"]

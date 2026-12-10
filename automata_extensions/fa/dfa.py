@@ -63,7 +63,7 @@ class ExtendedDFA(ExtendedFA, DFA):
 
         Complexity
         ----------
-        O(|Q|! * |Sigma|) in the worst case due to disconnected components.
+        O(|Q| * |Sigma|)
         """
         return self.to_complete()
 
@@ -145,6 +145,7 @@ class ExtendedDFA(ExtendedFA, DFA):
         return self._product(other, lambda left, right: left and right)
 
     def _product(self, other, accepting):
+        """Build the reachable product using the supplied final-state rule."""
         if self.input_symbols != other.input_symbols:
             raise ValueError("Automata must have the same input alphabet")
 
@@ -241,7 +242,8 @@ class ExtendedDFA(ExtendedFA, DFA):
 
         Complexity
         ----------
-        O(|Q| * |Sigma|)
+        Exponential in the worst case because disconnected components require
+        backtracking over possible state mappings.
         """
         if self.input_symbols != other.input_symbols:
             return False
@@ -479,3 +481,176 @@ class ExtendedDFA(ExtendedFA, DFA):
             initial_state=reverse_initial,
             final_states={self.initial_state},
         )
+
+    def concatenate(self, other):
+        """
+        Retourne un NFA reconnaissant la concatenation des deux langages.
+
+        Returns
+        -------
+        ExtendedNFA
+            Automate de langage L(self)L(other).
+        """
+        if self.input_symbols != other.input_symbols:
+            raise ValueError("Automata must have the same input alphabet")
+        return self.to_nfa().concatenate(other.to_nfa())
+
+    def kleene_star(self):
+        """Retourne un NFA reconnaissant zero ou plusieurs repetitions."""
+        return self.to_nfa().kleene_star()
+
+    def star(self):
+        """Alias de ``kleene_star``."""
+        return self.kleene_star()
+
+    def left_quotient(self, prefix: str):
+        """
+        Retourne un DFA reconnaissant {v | prefix.v appartient a L}.
+
+        Parameters
+        ----------
+        prefix
+            Mot fixe consomme avant le nouveau mot.
+
+        Returns
+        -------
+        ExtendedDFA
+            Automate du quotient gauche par un mot.
+
+        Complexity
+        ----------
+        O(|prefix| + |Q| * |Sigma|)
+        """
+        if not isinstance(prefix, str):
+            raise TypeError("prefix must be a string")
+        complete = self.complete()
+        state = complete.initial_state
+        for symbol in prefix:
+            if symbol not in self.input_symbols:
+                raise ValueError(f"Unknown input symbol: {symbol!r}")
+            state = complete.transitions[state][symbol]
+        return self.__class__(
+            states=complete.states,
+            input_symbols=self.input_symbols,
+            transitions=complete.transitions,
+            initial_state=state,
+            final_states=complete.final_states,
+        )
+
+    def right_quotient(self, suffix: str):
+        """
+        Retourne un DFA reconnaissant {u | u.suffix appartient a L}.
+
+        Parameters
+        ----------
+        suffix
+            Mot fixe qui doit suivre le nouveau mot.
+
+        Returns
+        -------
+        ExtendedDFA
+            Automate du quotient droit par un mot.
+
+        Complexity
+        ----------
+        O(|Q| * |suffix|)
+        """
+        if not isinstance(suffix, str):
+            raise TypeError("suffix must be a string")
+        final_states = set()
+        for state in self.states:
+            current = state
+            for symbol in suffix:
+                if symbol not in self.input_symbols:
+                    raise ValueError(f"Unknown input symbol: {symbol!r}")
+                current = self.transitions[current].get(symbol)
+                if current is None:
+                    break
+            if current in self.final_states:
+                final_states.add(state)
+        return self.__class__(
+            states=self.states,
+            input_symbols=self.input_symbols,
+            transitions=self.transitions,
+            initial_state=self.initial_state,
+            final_states=final_states,
+            allow_partial=self.allow_partial,
+        )
+
+    def brzozowski_minimize(self):
+        """
+        Minimise le DFA par double renversement et determinisation.
+
+        Returns
+        -------
+        ExtendedDFA
+            DFA minimal equivalent.
+
+        Complexity
+        ----------
+        Exponentielle dans le pire cas a cause de la determinisation.
+        """
+        return (
+            self.reverse()
+            .determinize()
+            .reverse()
+            .determinize()
+            .minimize()
+        )
+
+    def brzozowski_automaton(self):
+        """Alias pedagogique de la minimisation par double renversement."""
+        return self.brzozowski_minimize()
+
+    def to_regex_arden(self) -> str:
+        """
+        Convertit le DFA en expression reguliere par systeme d'equations.
+
+        Chaque etat q represente l'equation R_q = somme(a R_p) + epsilon
+        lorsque q est final. L'elimination applique le lemme d'Arden.
+
+        Returns
+        -------
+        str
+            Expression reguliere equivalente.
+
+        Complexity
+        ----------
+        O(|Q|^3) operations symboliques dans le pire cas.
+        """
+        from ..regex.equations import RegularEquationSystem
+
+        return str(
+            RegularEquationSystem.from_dfa(self).solve(self.initial_state)
+        )
+
+    def residual_automaton(self):
+        """
+        Return the minimal DFA whose states represent distinct left quotients.
+
+        Returns
+        -------
+        ExtendedDFA
+            Canonical residual automaton for the language.
+
+        Complexity
+        ----------
+        O(|Q|^2 * |Sigma|) with the current partition-refinement minimizer.
+        """
+        return self.minimize()
+
+    def myhill_nerode_classes(self):
+        """Return the equivalence classes of states by their right languages."""
+        return self.equivalence_classes()
+
+    def syntactic_monoid(self):
+        """Construct the syntactic monoid represented by the minimal DFA."""
+        from .algebra import SyntacticMonoid
+
+        return SyntacticMonoid.from_dfa(self)
+
+    def transition_monoid(self):
+        """Construct the transition monoid of this complete DFA."""
+        from .algebra import TransitionMonoid
+
+        return TransitionMonoid.from_dfa(self)

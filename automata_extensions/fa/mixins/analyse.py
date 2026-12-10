@@ -218,19 +218,15 @@ class AnalyseMixin:
         for source, _, target in self._edges():
             predecessors.setdefault(target, []).append(source)
 
-        visited = {state}
-        queue = deque([state])
+        visited = set()
+        queue = deque(predecessors.get(state, ()))
         while queue:
-            target = queue.popleft()
-            for source in predecessors.get(target, ()):
-                if source not in visited:
-                    visited.add(source)
-                    queue.append(source)
-        has_cycle = any(
-            source == state and target in visited
-            for source, _, target in self._edges()
-        )
-        return frozenset(visited if has_cycle else visited - {state})
+            source = queue.popleft()
+            if source in visited:
+                continue
+            visited.add(source)
+            queue.extend(predecessors.get(source, ()))
+        return frozenset(visited)
 
     def direct_predecessors(self, state: Hashable) -> FrozenSet[Hashable]:
         """
@@ -411,6 +407,7 @@ class AnalyseMixin:
         return self._has_cycle_in(reachable)
 
     def _has_cycle_in(self, states):
+        """Return whether the induced transition graph contains a cycle."""
         components = self._strongly_connected_components(states)
         self_loops = {
             source
@@ -492,6 +489,12 @@ class AnalyseMixin:
         if self.initial_state not in selected:
             raise ValueError("The induced automaton must contain the initial state")
         return self._induced_subautomaton(selected)
+
+    def morphism_to(self, target, state_map):
+        """Create a candidate state morphism into another finite automaton."""
+        from ..morphisms import AutomatonMorphism
+
+        return AutomatonMorphism(self, target, state_map)
 
     def _strongly_connected_components(
         self, states: FrozenSet[Hashable]

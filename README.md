@@ -49,6 +49,25 @@ trimmed = automaton.trim()
 print(automaton.is_equivalent(trimmed))
 ```
 
+Le DFA ci-dessus accepte les mots contenant au moins un `a` et aucun `b`.
+Voici son graphe (le cercle double represente un etat final) :
+
+```dot
+digraph DFA {
+    rankdir=LR;
+    start [shape=point];
+    q0 [shape=circle];
+    q1 [shape=doublecircle];
+    dead [shape=circle];
+    start -> q0;
+    q0 -> q1 [label="a"];
+    q0 -> dead [label="b"];
+    q1 -> q1 [label="a"];
+    q1 -> dead [label="b"];
+    dead -> dead [label="a, b"];
+}
+```
+
 ### Methodes ajoutees
 
 Les deux types d'automates proposent les parcours BFS/DFS, le calcul des etats
@@ -64,19 +83,82 @@ extensions `dot()`, `svg()`, `pdf()`,
 `to_regex()` utilise la conversion GNFA et l'elimination d'etats de
 `automata-lib`.
 
-Les algorithmes de graphe et les operations relationnelles sont en
-`O(|Q| + |E|)` ou `O(|Q1| * |Q2| * |Sigma|)` selon le cas. La determinisation
-peut demander `O(2^|Q| * |Sigma|)` et produire exponentiellement beaucoup
-d'etats.
+### Algorithmes et complexite
+
+- BFS, DFS, composantes fortement connexes et analyse des etats : `O(|Q| + |E|)`.
+- Operations produit, inclusion et equivalence de DFA : `O(|Q1| * |Q2| * |Sigma|)`.
+- Raffinement pedagogique des classes de Myhill-Nerode : `O(|Q|^2 * |Sigma|)`.
+- Determinisation NFA → DFA : jusqu'a `O(2^|Q| * |Sigma|)` et
+  exponentiellement beaucoup d'etats.
+- Elimination d'etats et resolution par Arden : le nombre d'operations
+  symboliques est cubique en nombre d'etats, mais la taille de l'expression
+  resultante peut croitre exponentiellement.
+- Monoide de transition : l'enumeration peut produire jusqu'a `|Q|^|Q|`
+  transformations distinctes.
+
+## Niveau 2 : expressions regulieres et operations avancees
+
+`RegexExpression` fournit un parseur et un arbre d'expression pour l'union
+(`|`), la concatenation, l'etoile (`*`), `+`, `?`, les parentheses et
+l'epsilon (`ε`) et le langage vide (`∅`). Les derivees de Brzozowski
+permettent de calculer l'automate derive et de tester ses prefixes.
+`to_nfa()` applique la construction de Thompson ; `to_dfa()` determinise
+ensuite ce NFA, tandis que `derivative_automaton()` construit le DFA par
+derivees. Les conversions de DFA en expression representent le langage vide
+par `∅`, que `RegexExpression` peut reparser sans le confondre avec un symbole.
+
+Les DFA proposent aussi les quotients gauche/droit, la concatenation,
+l'etoile de Kleene, la minimisation de Brzozowski et une conversion en
+expression par le lemme d'Arden. `RegularEquationSystem` permet de construire
+et resoudre le systeme d'equations associe a un DFA.
+
+```python
+from automata_extensions.regex import RegexExpression
+
+regex = RegexExpression("(a|b)*abb")
+automaton = regex.to_dfa()
+print(regex.derivative("a"))
+print(automaton.accepts_input("aabb"))
+print(regex.derivative_automaton().accepts_input("aabb"))
+```
+
+Le lemme d'Arden resout une equation de la forme `X = A X | B` par
+`X = A* B`, lorsque la solution est unique. Il est notamment utilise dans la
+conversion d'un systeme d'equations regulieres en expression.
+
+## Niveau 3 : grammaires et algebre des automates
+
+`RegularGrammar` represente les grammaires regulieres lineaires a droite,
+permet la reconnaissance et la construction d'arbres de derivation, puis se
+convertit en NFA. Les DFA/NFA peuvent etre convertis en grammaire reguliere.
+Ce projet ne fournit pas un analyseur general de grammaires hors-contexte.
+
+Les morphismes d'automates verifient une application entre etats en preservant
+les transitions et les etats finals. Les extensions DFA calculent les classes
+de Myhill-Nerode, l'automate residuel, le monoide de transition et le monoide
+syntactique. Ces structures relient les transformations des etats a l'etude
+algebrique des langages reguliers.
+
+### Correspondance avec les objectifs du sujet
+
+- **1 a 41** : parcours et analyse de graphes, operations DFA/NFA, conversions,
+  elimination d'etats et exports.
+- **42 a 54** : operations sur les langages, quotients, methodes de Brzozowski,
+  conversions regex/automates et resolution par Arden.
+- **55 a 62** : conversions grammaire/automate, arbres de derivation,
+  systemes d'equations, classes de Myhill-Nerode, residuels, morphismes et
+  monoide syntactique.
 
 ### Tests
 
-Depuis la racine du depot :
+Depuis la racine du depot, installer le projet en mode editable et executer
+les tests :
 
 ```powershell
+python -m pip install -e ".[test]"
 python -m pytest -q
 ```
 
-Les fonctionnalites du niveau 1 sont verifiees par des tests DFA/NFA cibles.
-Les niveaux 2 et 3 du sujet
-(operations avancees, grammaires, monoid, etc.) restent a implementer.
+La suite couvre les parcours et operations DFA/NFA, les expressions et
+equations regulieres, les quotients, les grammaires, les morphismes et les
+monoides.
