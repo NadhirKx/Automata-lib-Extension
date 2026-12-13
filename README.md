@@ -1,22 +1,46 @@
 # Automata-lib-Extension
 
-Extension pédagogique d'`automata-lib` pour les langages, automates,
-grammaires régulières et expressions régulières (projet L2 Informatique).
+Extension pédagogique d'[`automata-lib`](https://github.com/caleb531/automata)
+pour l'analyse et la manipulation des automates finis, des expressions
+régulières, des grammaires régulières et des structures algébriques associées.
+Le projet ajoute ses fonctionnalités dans le paquet `automata_extensions` et
+ne modifie pas le code de la bibliothèque d'origine.
+
+La bibliothèque d'origine est créée et maintenue par **Caleb Evans** :
+[`caleb531/automata`](https://github.com/caleb531/automata). Cette extension
+est distribuée sous licence MIT (voir [LICENSE](./LICENSE)).
 
 ## Installation
+
+Prérequis : Python **3.10 ou plus récent** et `automata-lib` **9.2.0**.
+
+Pour installer les dépendances d'exécution et de test :
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Ou installer le projet en mode éditable avec ses outils de test :
 
 ```powershell
 python -m pip install -e ".[test]"
 ```
 
-Le projet utilise `automata-lib[visual]==9.2.0`. L'extra `test` installe
-`pytest`.
+La dépendance de visualisation est `automata-lib[visual]==9.2.0`. Pour
+régénérer le PDF, installer aussi l'extra documentaire :
+
+```powershell
+python -m pip install -e ".[docs]"
+python scripts/generate_api_pdf.py
+```
 
 ## Lancer les tests
 
 ```powershell
 python -m pytest -q
 ```
+
+Les tests unitaires sont dans `tests/`. Le jeu actuel contient 28 tests.
 
 ## Démonstration
 
@@ -26,28 +50,38 @@ Pour exécuter un exemple concret et afficher les traces des automates :
 python examples/demo.py
 ```
 
+## Documentation complète
+
+Le guide d'utilisation détaillé, avec un exemple exécutable pour chaque groupe
+de l'API publique, est disponible dans
+[docs/documentation-api.pdf](./docs/documentation-api.pdf). Son code source
+peut être régénéré avec la commande donnée dans la section Installation.
+
+Le dépôt ne contient pas encore la vidéo de démonstration ; son fichier source
+doit être fourni pour pouvoir en ajouter une copie.
+
 ## Niveau 1 : automates finis
 
-Le projet etend `automata-lib` sans modifier la bibliotheque d'origine. Les
+Le projet étend `automata-lib` sans modifier la bibliothèque d'origine. Les
 classes publiques `ExtendedDFA` et `ExtendedNFA` ajoutent les algorithmes
-pedagogiques du premier niveau du sujet. Les transformations retournent un
-nouvel automate et ne modifient pas celui de depart.
+pédagogiques du premier niveau du sujet. Les transformations retournent un
+nouvel automate et ne modifient pas celui de départ.
 
 ### Comprendre les notions principales
 
-- **Accessible** : un etat est accessible s'il peut etre atteint depuis l'etat
-  initial en lisant zero ou plusieurs symboles.
-- **Coaccessible** : un etat est coaccessible s'il existe un chemin de cet etat
-  vers un etat final.
-- **Utile** : un etat est a la fois accessible et coaccessible. `trim()` retire
-  les autres etats sans changer le langage reconnu.
-- **Langage vide** : aucun etat final n'est accessible.
+- **Accessible** : un état est accessible s'il peut être atteint depuis l'état
+  initial en lisant zéro ou plusieurs symboles.
+- **Coaccessible** : un état est coaccessible s'il existe un chemin de cet état
+  vers un état final.
+- **Utile** : un état est à la fois accessible et coaccessible. `trim()` retire
+  les autres états sans changer le langage reconnu.
+- **Langage vide** : aucun état final n'est accessible.
 - **Langage infini** : il existe un cycle accessible et coaccessible qui
   contient au moins une transition portant une vraie lettre. Un cycle epsilon
-  seul ne produit pas une infinite de mots.
-- **DFA complet** : chaque etat a une transition pour chaque symbole de
-  l'alphabet. Pour completer un DFA partiel, on ajoute au besoin un etat puits.
-- **NFA et epsilon** : plusieurs etats peuvent etre actifs en meme temps ; une
+  seul ne produit pas une infinité de mots.
+- **DFA complet** : chaque état a une transition pour chaque symbole de
+  l'alphabet. Pour compléter un DFA partiel, on ajoute au besoin un état puits.
+- **NFA et epsilon** : plusieurs états peuvent être actifs en même temps ; une
   transition epsilon ne consomme aucun symbole.
 
 ### Exemple d'utilisation
@@ -75,7 +109,7 @@ print(automaton.is_equivalent(trimmed))
 ```
 
 Le DFA ci-dessus accepte les mots contenant au moins un `a` et aucun `b`.
-Voici son graphe (le cercle double represente un etat final) :
+Voici son graphe (le cercle double représente un état final) :
 
 ```dot
 digraph DFA {
@@ -93,49 +127,48 @@ digraph DFA {
 }
 ```
 
-### Methodes ajoutees
+### Méthodes ajoutées
 
-Les deux types d'automates proposent les parcours BFS/DFS, le calcul des etats
-accessibles/coaccessibles/utiles, les composantes fortement connexes, la
-recherche de cycles, les predecesseurs directs/transitifs, `trim()`, la
-reconnaissance et la trace d'un mot. Les NFA
-ajoutent les fermetures epsilon, la suppression des transitions epsilon, la
-determinisation et le test d'universalite. Les DFA ajoutent la completude, les
-operations produit, les relations de langages, le prefixe clos, les classes de
-Myhill-Nerode, le complement, le renversement et la minimisation. Les
-extensions `dot()`, `svg()`, `pdf()`,
-`png()` et `tikz()` servent a exporter les graphes. La conversion
-`to_regex()` utilise la conversion GNFA et l'elimination d'etats de
-`automata-lib`.
+Les deux types d'automates proposent les parcours BFS/DFS, le calcul des états
+accessibles, coaccessibles et utiles, les composantes fortement connexes, la
+recherche de cycles, les prédécesseurs directs et transitifs, `trim()`, la
+reconnaissance et la trace d'un mot. Les NFA ajoutent les fermetures epsilon,
+la suppression des transitions epsilon, la déterminisation et le test
+d'universalité. Les DFA ajoutent la complétude, les opérations produit, les
+relations entre langages, le préfixe clos, les classes de Myhill-Nerode, le
+complément, le renversement et la minimisation. Les méthodes `dot()`, `svg()`,
+`pdf()`, `png()` et `tikz()` servent à exporter les graphes. La conversion
+`to_regex()` utilise la conversion GNFA et l'élimination d'états
+d'`automata-lib`.
 
-### Algorithmes et complexite
+### Algorithmes et complexité
 
-- BFS, DFS, composantes fortement connexes et analyse des etats : `O(|Q| + |E|)`.
-- Operations produit, inclusion et equivalence de DFA : `O(|Q1| * |Q2| * |Sigma|)`.
-- Raffinement pedagogique des classes de Myhill-Nerode : `O(|Q|^2 * |Sigma|)`.
-- Determinisation NFA → DFA : jusqu'a `O(2^|Q| * |Sigma|)` et
-  exponentiellement beaucoup d'etats.
-- Elimination d'etats et resolution par Arden : le nombre d'operations
-  symboliques est cubique en nombre d'etats, mais la taille de l'expression
-  resultante peut croitre exponentiellement.
-- Monoide de transition : l'enumeration peut produire jusqu'a `|Q|^|Q|`
+- BFS, DFS, composantes fortement connexes et analyse des états : `O(|Q| + |E|)`.
+- Opérations produit, inclusion et équivalence de DFA : `O(|Q1| * |Q2| * |Sigma|)`.
+- Raffinement pédagogique des classes de Myhill-Nerode : `O(|Q|^2 * |Sigma|)`.
+- Déterminisation NFA → DFA : jusqu'à `O(2^|Q| * |Sigma|)` et
+  exponentiellement beaucoup d'états.
+- Élimination d'états et résolution par Arden : le nombre d'opérations
+  symboliques est cubique en nombre d'états, mais la taille de l'expression
+  résultante peut croître exponentiellement.
+- Monoïde de transition : l'énumération peut produire jusqu'à `|Q|^|Q|`
   transformations distinctes.
 
-## Niveau 2 : expressions regulieres et operations avancees
+## Niveau 2 : expressions régulières et opérations avancées
 
 `RegexExpression` fournit un parseur et un arbre d'expression pour l'union
-(`|`), la concatenation, l'etoile (`*`), `+`, `?`, les parentheses et
-l'epsilon (`ε`) et le langage vide (`∅`). Les derivees de Brzozowski
-permettent de calculer l'automate derive et de tester ses prefixes.
-`to_nfa()` applique la construction de Thompson ; `to_dfa()` determinise
-ensuite ce NFA, tandis que `derivative_automaton()` construit le DFA par
-derivees. Les conversions de DFA en expression representent le langage vide
-par `∅`, que `RegexExpression` peut reparser sans le confondre avec un symbole.
+(`|`), la concaténation, l'étoile (`*`), `+`, `?`, les parenthèses, l'epsilon
+(`ε`) et le langage vide (`∅`). Les dérivées de Brzozowski permettent de
+calculer l'automate dérivé et de tester ses préfixes. `to_nfa()` applique la
+construction de Thompson ; `to_dfa()` déterminise ensuite ce NFA, tandis que
+`derivative_automaton()` construit le DFA par dérivées. Les conversions de DFA
+en expression représentent le langage vide par `∅`, que `RegexExpression`
+peut reparser sans le confondre avec un symbole.
 
-Les DFA proposent aussi les quotients gauche/droit, la concatenation,
-l'etoile de Kleene, la minimisation de Brzozowski et une conversion en
+Les DFA proposent aussi les quotients gauche et droit, la concaténation,
+l'étoile de Kleene, la minimisation de Brzozowski et une conversion en
 expression par le lemme d'Arden. `RegularEquationSystem` permet de construire
-et resoudre le systeme d'equations associe a un DFA.
+et de résoudre le système d'équations associé à un DFA.
 
 ```python
 from automata_extensions.regex import RegexExpression
@@ -147,32 +180,32 @@ print(automaton.accepts_input("aabb"))
 print(regex.derivative_automaton().accepts_input("aabb"))
 ```
 
-Le lemme d'Arden resout une equation de la forme `X = A X | B` par
-`X = A* B`, lorsque la solution est unique. Il est notamment utilise dans la
-conversion d'un systeme d'equations regulieres en expression.
+Le lemme d'Arden résout une équation de la forme `X = A X | B` par
+`X = A* B`, lorsque la solution est unique. Il est notamment utilisé dans la
+conversion d'un système d'équations régulières en expression.
 
-## Niveau 3 : grammaires et algebre des automates
+## Niveau 3 : grammaires et algèbre des automates
 
-`RegularGrammar` represente les grammaires regulieres lineaires a droite,
-permet la reconnaissance et la construction d'arbres de derivation, puis se
-convertit en NFA. Les DFA/NFA peuvent etre convertis en grammaire reguliere.
-Ce projet ne fournit pas un analyseur general de grammaires hors-contexte.
+`RegularGrammar` représente les grammaires régulières linéaires à droite,
+permet la reconnaissance et la construction d'arbres de dérivation, puis se
+convertit en NFA. Les DFA/NFA peuvent être convertis en grammaire régulière.
+Ce projet ne fournit pas un analyseur général de grammaires hors-contexte.
 
-Les morphismes d'automates verifient une application entre etats en preservant
-les transitions et les etats finals. Les extensions DFA calculent les classes
-de Myhill-Nerode, l'automate residuel, le monoide de transition et le monoide
-syntactique. Ces structures relient les transformations des etats a l'etude
-algebrique des langages reguliers.
+Les morphismes d'automates vérifient une application entre états en préservant
+les transitions et les états finaux. Les extensions DFA calculent les classes
+de Myhill-Nerode, l'automate résiduel, le monoïde de transition et le monoïde
+syntactique. Ces structures relient les transformations des états à l'étude
+algébrique des langages réguliers.
 
 ### Correspondance avec les objectifs du sujet
 
-- **1 a 41** : parcours et analyse de graphes, operations DFA/NFA, conversions,
-  elimination d'etats et exports.
-- **42 a 54** : operations sur les langages, quotients, methodes de Brzozowski,
-  conversions regex/automates et resolution par Arden.
-- **55 a 62** : conversions grammaire/automate, arbres de derivation,
-  systemes d'equations, classes de Myhill-Nerode, residuels, morphismes et
-  monoide syntactique.
+- **1 à 41** : parcours et analyse de graphes, opérations DFA/NFA, conversions,
+  élimination d'états et exports.
+- **42 à 54** : opérations sur les langages, quotients, méthodes de Brzozowski,
+  conversions regex/automates et résolution par Arden.
+- **55 à 62** : conversions grammaire/automate, arbres de dérivation,
+  systèmes d'équations, classes de Myhill-Nerode, résiduels, morphismes et
+  monoïde syntactique.
 
 Les objectifs détaillés numérotés 1 à 62 sont implémentés. La liste de
 fonctionnalités « utiles » au début du PDF est plus large que ces 62 objectifs :
@@ -181,5 +214,5 @@ d'exercices, d'opération shuffle, ni de parseur général de grammaires
 hors-contexte.
 
 Les 28 tests actuels vérifient les opérations et conversions principales ainsi
-que plusieurs cas limites. Ils ne constituent pas une preuve formelle ni une
+que plusieurs cas limites. Ils ne constituent ni une preuve formelle ni une
 matrice exhaustive de tests pour chaque méthode.
