@@ -1,5 +1,30 @@
 # Automata-lib-Extension
-Langages, Automates, Grammaires et Extensions Python
+
+Extension pédagogique d'`automata-lib` pour les langages, automates,
+grammaires régulières et expressions régulières (projet L2 Informatique).
+
+## Installation
+
+```powershell
+python -m pip install -e ".[test]"
+```
+
+Le projet utilise `automata-lib[visual]==9.2.0`. L'extra `test` installe
+`pytest`.
+
+## Lancer les tests
+
+```powershell
+python -m pytest -q
+```
+
+## Démonstration
+
+Pour exécuter un exemple concret et afficher les traces des automates :
+
+```powershell
+python examples/demo.py
+```
 
 ## Niveau 1 : automates finis
 
@@ -149,16 +174,12 @@ algebrique des langages reguliers.
   systemes d'equations, classes de Myhill-Nerode, residuels, morphismes et
   monoide syntactique.
 
-### Tests
+Les objectifs détaillés numérotés 1 à 62 sont implémentés. La liste de
+fonctionnalités « utiles » au début du PDF est plus large que ces 62 objectifs :
+ce dépôt ne fournit pas de simulateur animé en HTML, de génération automatique
+d'exercices, d'opération shuffle, ni de parseur général de grammaires
+hors-contexte.
 
-Depuis la racine du depot, installer le projet en mode editable et executer
-les tests :
-
-```powershell
-python -m pip install -e ".[test]"
-python -m pytest -q
-```
-
-La suite couvre les parcours et operations DFA/NFA, les expressions et
-equations regulieres, les quotients, les grammaires, les morphismes et les
-monoides.
+Les 28 tests actuels vérifient les opérations et conversions principales ainsi
+que plusieurs cas limites. Ils ne constituent pas une preuve formelle ni une
+matrice exhaustive de tests pour chaque méthode.
