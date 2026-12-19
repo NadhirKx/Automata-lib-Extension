@@ -57,8 +57,10 @@ de l'API publique, est disponible dans
 [docs/documentation-api.pdf](./docs/documentation-api.pdf). Son code source
 peut être régénéré avec la commande donnée dans la section Installation.
 
-Le dépôt ne contient pas encore la vidéo de démonstration ; son fichier source
-doit être fourni pour pouvoir en ajouter une copie.
+## Vidéo de présentation
+
+- Vidéo YouTube : [\[LIEN YOUTUBE\]](https://youtu.be/LMW7LPgU1gs?si=kKKXwchTdHxa_u0W)
+- Copie de sauvegarde dans le dépôt (Git LFS) : KEHILI_Nadhir.mp4
 
 ## Niveau 1 : automates finis
 
